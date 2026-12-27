@@ -39,6 +39,7 @@ VOICE_MAP = {
 
 app = FastAPI(title="MyanmarRecap Backend API", version="1.0.0")
 
+# Allow Google Sites, Canvas, Vercel, localhost, etc.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -354,7 +355,8 @@ def get_file(job_id: str, filename: str):
     if not str(path).startswith(str(WORK_ROOT.resolve())) or not path.exists():
         raise HTTPException(status_code=404, detail="File not found")
     return FileResponse(path, filename=filename)
-    class PreviewVoiceReq(BaseModel):
+
+class PreviewVoiceReq(BaseModel):
     voice_key: str = "thiha_drama"
     speed_pct: int = 0
     pitch_hz: int = 0

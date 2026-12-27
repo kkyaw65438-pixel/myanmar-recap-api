@@ -354,3 +354,26 @@ def get_file(job_id: str, filename: str):
     if not str(path).startswith(str(WORK_ROOT.resolve())) or not path.exists():
         raise HTTPException(status_code=404, detail="File not found")
     return FileResponse(path, filename=filename)
+    class PreviewVoiceReq(BaseModel):
+    voice_key: str = "thiha_drama"
+    speed_pct: int = 0
+    pitch_hz: int = 0
+    text: str = "မင်္ဂလာပါ၊ မြန်မာ Recap နမူနာ အသံပါ။"
+
+@app.post("/api/preview_voice")
+async def api_preview_voice(req: PreviewVoiceReq):
+    voice, base_pitch = VOICE_MAP.get(req.voice_key, VOICE_MAP["thiha_drama"])
+    base_p = int(base_pitch.replace("Hz", "").replace("+", "") or "0")
+    total_pitch = max(-30, min(30, base_p + int(req.pitch_hz or 0)))
+    rate_pct = max(-40, min(80, int(req.speed_pct or 0)))
+    sample_text = (req.text or "မင်္ဂလာပါ").strip()[:160]
+    tmp_id = uuid.uuid4().hex[:10]
+    out_mp3 = WORK_ROOT / f"preview_{tmp_id}.mp3"
+    comm = edge_tts.Communicate(
+        text=sample_text,
+        voice=voice,
+        rate=f"{rate_pct:+d}%",
+        pitch=f"{total_pitch:+d}Hz",
+    )
+    await comm.save(str(out_mp3))
+    return FileResponse(out_mp3, media_type="audio/mpeg", filename="preview.mp3")
